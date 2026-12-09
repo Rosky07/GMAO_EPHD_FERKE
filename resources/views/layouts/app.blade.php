@@ -34,8 +34,10 @@
                         ['equipements.index', 'Équipements', '▦'],
                         ['affectations.index', 'Affectations', '↗'],
                         ['maintenances.index', 'Maintenances', '⌁'],
+                        ['interventions.index', 'Demandes', '✆'],
                         ['reports.index', 'Rapports', '▤'],
                     ];
+                    $pendingRequestCount = \App\Models\InterventionRequest::pending()->count();
                 @endphp
                 @foreach ($navigation as [$routeName, $label, $icon])
                     <a href="{{ route($routeName) }}" @class([
@@ -45,6 +47,7 @@
                     ])>
                         <span class="w-5 text-center text-lg text-cyan-300" aria-hidden="true">{{ $icon }}</span>
                         {{ $label }}
+                        @if ($routeName === 'interventions.index' && $pendingRequestCount > 0)<span class="ml-auto rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white" aria-label="{{ $pendingRequestCount }} nouvelle(s) demande(s)">{{ $pendingRequestCount }}</span>@endif
                         @if (request()->routeIs($routeName) || $routeName === 'reports.index' && request()->routeIs('reports.*'))<span class="ml-auto size-1.5 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.8)]" aria-hidden="true"></span>@endif
                     </a>
                 @endforeach

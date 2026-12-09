@@ -6,8 +6,11 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipmentController;
+use App\Http\Controllers\EquipmentLabelController;
+use App\Http\Controllers\InterventionRequestController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicInterventionRequestController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
@@ -17,8 +20,23 @@ Route::get('/', [AuthController::class, 'create'])->name('login');
 Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
 
+// Signalement de panne sans compte, depuis l'étiquette QR d'un équipement.
+// Signature relative : les étiquettes imprimées restent valables si l'adresse du serveur change.
+Route::middleware('signed:relative')->group(function (): void {
+    Route::get('/signaler/{equipment}', [PublicInterventionRequestController::class, 'create'])
+        ->name('interventions.public.create');
+    Route::post('/signaler/{equipment}', [PublicInterventionRequestController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('interventions.public.store');
+});
+
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/demandes', [InterventionRequestController::class, 'index'])->name('interventions.index');
+    Route::post('/demandes/{demande}/accepter', [InterventionRequestController::class, 'accept'])->name('interventions.accept');
+    Route::post('/demandes/{demande}/rejeter', [InterventionRequestController::class, 'reject'])->name('interventions.reject');
+    Route::get('/etiquettes', [EquipmentLabelController::class, 'index'])->name('equipements.labels');
+    Route::get('/equipements/{equipment}/etiquette', [EquipmentLabelController::class, 'show'])->name('equipements.label');
     Route::resource('equipements', EquipmentController::class)->parameters(['equipements' => 'equipment'])
         ->middlewareFor('destroy', 'can:delete-records');
     Route::resource('affectations', AffectationController::class)->except('show')

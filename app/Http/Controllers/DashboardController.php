@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Affectation;
 use App\Models\Equipment;
+use App\Models\InterventionRequest;
 use App\Models\Maintenance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -91,6 +92,7 @@ class DashboardController extends Controller
             'activeAffectations' => (int) Affectation::whereIn('type_mouvement', ['affectation', 'transfert'])->sum('quantite'),
             'plannedMaintenances' => Maintenance::whereIn('statut', ['planifiée', 'en cours'])->count(),
             'overdueMaintenances' => Maintenance::overdue()->count(),
+            'newRequests' => InterventionRequest::pending()->count(),
             'defectiveEquipmentCount' => (int) Equipment::whereIn('etat', ['en panne', 'retiré'])->sum('quantite'),
             'lowStockCount' => $lowStockItems->count(),
             'lowStockItems' => $lowStockItems,

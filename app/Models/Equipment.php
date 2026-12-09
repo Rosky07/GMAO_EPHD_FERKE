@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\URL;
 
 class Equipment extends Model
 {
@@ -52,5 +53,19 @@ class Equipment extends Model
     public function maintenances(): HasMany
     {
         return $this->hasMany(Maintenance::class, 'equipement_id');
+    }
+
+    public function interventionRequests(): HasMany
+    {
+        return $this->hasMany(InterventionRequest::class, 'equipement_id');
+    }
+
+    /**
+     * Lien imprimé dans le QR code pour signaler une panne sans compte.
+     * La signature est relative : l'étiquette reste valable si l'adresse du serveur change.
+     */
+    public function reportUrl(): string
+    {
+        return url(URL::signedRoute('interventions.public.create', $this, absolute: false));
     }
 }

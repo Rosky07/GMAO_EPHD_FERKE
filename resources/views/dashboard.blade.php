@@ -20,6 +20,18 @@
         </a>
     </header>
 
+    {{-- ============ Nouvelles demandes d'intervention (signalements QR) ============ --}}
+    @if ($newRequests > 0)
+        <a href="{{ route('interventions.index') }}" role="alert" data-new-requests="{{ $newRequests }}" class="mb-4 flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 transition hover:border-amber-300 hover:bg-amber-100/70 sm:px-5">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-lg text-amber-800" aria-hidden="true">✆</span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold">{{ $newRequests }} nouvelle(s) demande(s) d’intervention</span>
+                <span class="mt-0.5 block text-xs text-amber-800">Pannes signalées par les services. Cliquez pour les accepter ou les rejeter.</span>
+            </span>
+            <span class="shrink-0 text-sm font-semibold" aria-hidden="true">→</span>
+        </a>
+    @endif
+
     {{-- ============ Alerte maintenances en retard ============ --}}
     @if ($overdueMaintenances > 0)
         <a href="{{ route('maintenances.index', ['retard' => 1]) }}" role="alert" class="mb-6 flex items-center gap-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 transition hover:border-rose-300 hover:bg-rose-100/70 sm:px-5">
