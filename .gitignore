@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Cache Python (scripts .github/prompts)
+__pycache__/
+*.pyc

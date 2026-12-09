@@ -21,7 +21,8 @@ Artisan::command('gmao:refresh-equipment-status', function () {
     $this->info("{$equipments->count()} équipement(s) passé(s) en maintenance.");
 })->purpose('Met en maintenance les équipements dont une intervention planifiée est arrivée à échéance');
 
-Schedule::command('gmao:refresh-equipment-status')->dailyAt('00:05');
+// Toutes les heures : si le poste est éteint à minuit, la mise à jour est rattrapée dès son redémarrage.
+Schedule::command('gmao:refresh-equipment-status')->hourly()->withoutOverlapping();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
