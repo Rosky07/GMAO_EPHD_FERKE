@@ -40,6 +40,13 @@
                     'footer' => 'border-violet-100 bg-violet-50/80',
                     'button' => 'border-violet-200 text-violet-800 hover:bg-violet-100',
                 ],
+                'receptions' => [
+                    'icon' => '⇩',
+                    'card' => 'border-orange-200 bg-gradient-to-br from-orange-50 via-white to-orange-50/70',
+                    'icon_style' => 'bg-orange-100 text-orange-800 ring-orange-200',
+                    'footer' => 'border-orange-100 bg-orange-50/80',
+                    'button' => 'border-orange-200 text-orange-800 hover:bg-orange-100',
+                ],
                 'fiabilite' => [
                     'icon' => '◔',
                     'card' => 'border-amber-200 bg-gradient-to-br from-amber-50 via-white to-amber-50/70',

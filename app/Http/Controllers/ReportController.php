@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Affectation;
 use App\Models\Equipment;
+use App\Models\Fournisseur;
 use App\Models\Maintenance;
+use App\Models\Reception;
 use App\Support\ReliabilityMetrics;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,6 +38,11 @@ class ReportController extends Controller
             'title' => 'Maintenances',
             'description' => 'Pannes et interventions prévues ou réalisées sur la période.',
             'headers' => ['Date prévue', 'Date d’exécution', 'Code unique', 'Matériel', 'Type', 'Statut', 'Technicien', 'Description'],
+        ],
+        'receptions' => [
+            'title' => 'Réceptions par fournisseur',
+            'description' => 'Livraisons et appareils reçus de chaque fournisseur, partenaire ou donateur sur la période.',
+            'headers' => ['Fournisseur', 'Type', 'Réceptions', 'Appareils reçus', 'Première réception', 'Dernière réception'],
         ],
         'fiabilite' => [
             'title' => 'Fiabilité',
@@ -110,7 +117,37 @@ class ReportController extends Controller
             'alertes' => $this->alertRows(),
             'maintenances' => $this->maintenanceRows($filters),
             'fiabilite' => $this->reliabilityRows($filters),
+            'receptions' => $this->receptionRows($filters),
         };
+    }
+
+    /**
+     * Une ligne par fournisseur ayant livré sur la période : nombre de réceptions, d'appareils et dates extrêmes.
+     */
+    private function receptionRows(array $filters): array
+    {
+        return Reception::query()
+            ->join('fournisseurs', 'fournisseurs.id', '=', 'receptions.fournisseur_id')
+            ->when($filters['from'] ?? null, fn ($query, string $from) => $query->whereDate('receptions.date_reception', '>=', $from))
+            ->when($filters['to'] ?? null, fn ($query, string $to) => $query->whereDate('receptions.date_reception', '<=', $to))
+            ->groupBy('fournisseurs.id', 'fournisseurs.nom_fournisseur', 'fournisseurs.type_fournisseur')
+            ->orderBy('fournisseurs.nom_fournisseur')
+            ->select(['fournisseurs.nom_fournisseur', 'fournisseurs.type_fournisseur'])
+            ->selectRaw('COUNT(*) as reception_count')
+            ->selectRaw('SUM(receptions.quantite_recue) as unit_count')
+            ->selectRaw('MIN(receptions.date_reception) as first_date')
+            ->selectRaw('MAX(receptions.date_reception) as last_date')
+            ->toBase()
+            ->get()
+            ->map(fn (object $row): array => [
+                $row->nom_fournisseur,
+                Fournisseur::TYPES[$row->type_fournisseur] ?? ucfirst($row->type_fournisseur),
+                (int) $row->reception_count,
+                (int) $row->unit_count,
+                Carbon::parse($row->first_date)->format('d/m/Y'),
+                Carbon::parse($row->last_date)->format('d/m/Y'),
+            ])
+            ->all();
     }
 
     /**

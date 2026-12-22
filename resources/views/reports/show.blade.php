@@ -42,7 +42,7 @@
     </div>
     </header>
 
-    @if (in_array($report, ['affectations', 'maintenances', 'fiabilite'], true))
+    @if (in_array($report, ['affectations', 'maintenances', 'fiabilite', 'receptions'], true))
         <form method="GET" action="{{ route('reports.show', $report) }}" class="no-print mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
             <label class="flex-1 text-xs font-semibold text-slate-600">Du
                 <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/10">

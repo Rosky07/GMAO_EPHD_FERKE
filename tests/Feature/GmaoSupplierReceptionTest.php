@@ -218,6 +218,37 @@ class GmaoSupplierReceptionTest extends TestCase
             ->assertSee('BL-2026-0042');
     }
 
+    public function test_receptions_report_summarises_deliveries_per_supplier_for_the_period(): void
+    {
+        $this->actingAs($this->makeUser());
+        $biomed = $this->makeFournisseur();
+        $donor = $this->makeFournisseur(['nom_fournisseur' => 'Fondation Santé Plus', 'type_fournisseur' => 'donateur']);
+        $this->makeFournisseur(['nom_fournisseur' => 'Sans Livraison']);
+
+        $this->post(route('receptions.store'), $this->receptionPayload($biomed, ['date_reception' => '2026-11-05', 'numero_bon_livraison' => 'BL-1', 'numeros_serie' => '']));
+        $this->post(route('receptions.store'), $this->receptionPayload($biomed, ['date_reception' => '2026-12-10', 'numero_bon_livraison' => 'BL-2', 'quantite_recue' => 2, 'numeros_serie' => '']));
+        $this->post(route('receptions.store'), $this->receptionPayload($donor, ['date_reception' => '2026-12-12', 'numero_bon_livraison' => 'DON-1', 'quantite_recue' => 4, 'numeros_serie' => '']));
+
+        $this->get(route('reports.index'))->assertOk()->assertSee('Réceptions par fournisseur');
+
+        $this->get(route('reports.show', 'receptions'))
+            ->assertOk()
+            ->assertViewHas('rows', [
+                ['BioMed Afrique', 'Fournisseur', 2, 5, '05/11/2026', '10/12/2026'],
+                ['Fondation Santé Plus', 'Donateur', 1, 4, '12/12/2026', '12/12/2026'],
+            ])
+            ->assertDontSee('Sans Livraison');
+
+        $this->get(route('reports.show', ['report' => 'receptions', 'from' => '2026-12-01', 'to' => '2026-12-31']))
+            ->assertViewHas('rows', [
+                ['BioMed Afrique', 'Fournisseur', 1, 2, '10/12/2026', '10/12/2026'],
+                ['Fondation Santé Plus', 'Donateur', 1, 4, '12/12/2026', '12/12/2026'],
+            ]);
+
+        $csv = $this->get(route('reports.csv', 'receptions'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Fondation Santé Plus', $csv);
+    }
+
     public function test_deleting_a_user_keeps_their_receptions(): void
     {
         $admin = $this->makeUser();
