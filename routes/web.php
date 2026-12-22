@@ -7,10 +7,12 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentLabelController;
+use App\Http\Controllers\FournisseurController;
 use App\Http\Controllers\InterventionRequestController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicInterventionRequestController;
+use App\Http\Controllers\ReceptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
@@ -43,6 +45,9 @@ Route::middleware('auth')->group(function (): void {
         ->middlewareFor('destroy', 'can:delete-records');
     Route::resource('maintenances', MaintenanceController::class)->except('show')
         ->middlewareFor('destroy', 'can:delete-records');
+    Route::resource('fournisseurs', FournisseurController::class)->except('show')
+        ->middlewareFor('destroy', 'can:delete-records');
+    Route::resource('receptions', ReceptionController::class)->only(['index', 'create', 'store', 'show']);
     Route::get('/rapports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/rapports/{report}/csv', [ReportController::class, 'exportCsv'])->name('reports.csv');
     Route::get('/rapports/{report}', [ReportController::class, 'show'])->name('reports.show');

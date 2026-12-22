@@ -5,13 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Equipment;
 use App\Support\ActivityLogger;
+use App\Support\EquipmentUnits;
 use App\Support\ReliabilityMetrics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EquipmentController extends Controller
@@ -59,6 +58,7 @@ class EquipmentController extends Controller
             'reliability' => ReliabilityMetrics::forEquipment($equipment->loadMissing('maintenances')),
             'equipment' => $equipment->load([
                 'category',
+                'reception.fournisseur',
                 'user',
                 'affectations' => fn ($query) => $query
                     ->with(['service', 'user'])
@@ -76,35 +76,11 @@ class EquipmentController extends Controller
     {
         $data = $this->validatedData($request);
         $quantity = (int) $data['quantite'];
-        $serialNumbers = collect(preg_split('/\R/u', $data['numeros_serie'] ?? '') ?: [])
-            ->map(fn (string $serial): string => trim($serial))
-            ->filter()
-            ->values();
+        $serialNumbers = EquipmentUnits::serialNumbers($data['numeros_serie'] ?? null, $quantity);
         unset($data['quantite'], $data['numeros_serie']);
 
-        if ($serialNumbers->isNotEmpty() && $serialNumbers->count() !== $quantity) {
-            throw ValidationException::withMessages([
-                'numeros_serie' => 'Indiquez un numéro de série par appareil, ou laissez ce champ vide.',
-            ]);
-        }
-        if ($serialNumbers->count() !== $serialNumbers->unique()->count()) {
-            throw ValidationException::withMessages(['numeros_serie' => 'Chaque numéro de série doit être unique.']);
-        }
-        if ($serialNumbers->isNotEmpty() && Equipment::whereIn('numero_serie', $serialNumbers)->exists()) {
-            throw ValidationException::withMessages(['numeros_serie' => 'Un numéro de série existe déjà dans le parc.']);
-        }
-
         $equipments = DB::transaction(function () use ($data, $quantity, $serialNumbers, $request) {
-            $created = collect();
-            for ($unit = 0; $unit < $quantity; $unit++) {
-                $created->push(Equipment::create($data + [
-                    'code_unique' => $this->generateUniqueCode(),
-                    'numero_serie' => $serialNumbers->get($unit),
-                    'quantite' => 1,
-                    'etat' => 'en stock',
-                    'user_id' => $request->user()->id,
-                ]));
-            }
+            $created = EquipmentUnits::create($data, $quantity, $serialNumbers, $request->user()->id);
 
             ActivityLogger::record(
                 "Ajout de {$quantity} unité(s) de {$data['designation']}",
@@ -194,14 +170,5 @@ class EquipmentController extends Controller
             'equipment' => $equipment,
             'categories' => Category::orderBy('nom_categorie')->get(),
         ];
-    }
-
-    private function generateUniqueCode(): string
-    {
-        do {
-            $code = 'EQ-'.now()->format('Y').'-'.Str::upper(Str::random(10));
-        } while (Equipment::where('code_unique', $code)->exists());
-
-        return $code;
     }
 }

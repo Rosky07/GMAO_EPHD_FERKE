@@ -32,6 +32,8 @@
                     $navigation = [
                         ['dashboard', 'Vue d’ensemble', '◫'],
                         ['equipements.index', 'Équipements', '▦'],
+                        ['receptions.index', 'Réceptions', '⇩'],
+                        ['fournisseurs.index', 'Fournisseurs', '⛟'],
                         ['affectations.index', 'Affectations', '↗'],
                         ['maintenances.index', 'Maintenances', '⌁'],
                         ['interventions.index', 'Demandes', '✆'],

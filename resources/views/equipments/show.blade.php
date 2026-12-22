@@ -56,6 +56,9 @@
                     'Seuil d’alerte' => $equipment->seuil_alerte,
                     'Date d’acquisition' => $equipment->date_acquisition?->format('d/m/Y') ?: '—',
                     'Financement' => $equipment->source_financement ?: '—',
+                    'Réception' => $equipment->reception
+                        ? ($equipment->reception->fournisseur?->nom_fournisseur ?? '—').' · BL '.$equipment->reception->numero_bon_livraison.' du '.$equipment->reception->date_reception->format('d/m/Y')
+                        : 'Saisie manuelle',
                     'Enregistré par' => $equipment->user?->full_name ?: '—',
                 ] as $label => $value)
                     <div>

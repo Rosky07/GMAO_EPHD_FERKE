@@ -24,6 +24,7 @@ class Equipment extends Model
         'source_financement',
         'categorie_id',
         'user_id',
+        'reception_id',
     ];
 
     protected function casts(): array
@@ -43,6 +44,11 @@ class Equipment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function reception(): BelongsTo
+    {
+        return $this->belongsTo(Reception::class);
     }
 
     public function affectations(): HasMany
