@@ -4,9 +4,9 @@
 @section('page-heading', 'Réceptions')
 
 @section('content')
-    <div class="mb-7"><a href="{{ route('receptions.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-teal-800">← Retour aux réceptions</a><h2 class="mt-4 text-2xl font-semibold tracking-tight text-slate-950">Enregistrer une réception</h2><p class="mt-2 text-sm text-slate-500">Les appareils livrés sont ajoutés au stock, chacun avec son propre code unique, et restent reliés à ce bon de livraison.</p></div>
-    @php($input = 'mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-600/10')
-    @php($error = 'mt-1 block text-xs font-medium text-rose-600')
+    <div class="mb-7"><a href="{{ route('receptions.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-teal-800">← Retour aux réceptions</a><h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-950">Enregistrer une réception</h1><p class="mt-2 text-sm text-slate-500">Les appareils livrés sont ajoutés au stock, chacun avec son propre code unique, et restent reliés à ce bon de livraison.</p></div>
+    @php($input = 'form-control')
+    @php($error = 'mt-1 block text-xs font-medium text-red-700')
 
     @if ($fournisseurs->isEmpty())
         <div class="max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">Aucun fournisseur n’est enregistré. <a href="{{ route('fournisseurs.create') }}" class="font-semibold underline">Ajoutez d’abord un fournisseur</a>.</div>
@@ -47,12 +47,12 @@
                     <label class="block text-sm font-semibold text-slate-700">Quantité reçue <span class="text-rose-500">*</span><input type="number" name="quantite_recue" required min="1" max="500" value="{{ old('quantite_recue', 1) }}" class="{{ $input }}">@error('quantite_recue')<span class="{{ $error }}">{{ $message }}</span>@enderror</label>
                     <label class="block text-sm font-semibold text-slate-700">Seuil d’alerte <span class="text-rose-500">*</span><input type="number" name="seuil_alerte" required min="0" value="{{ old('seuil_alerte', 1) }}" class="{{ $input }}">@error('seuil_alerte')<span class="{{ $error }}">{{ $message }}</span>@enderror</label>
                 </div>
-                <label class="block text-sm font-semibold text-slate-700 sm:col-span-2">Numéros de série <span class="font-normal text-slate-400">(un par ligne, autant que la quantité, ou vide)</span><textarea name="numeros_serie" rows="4" class="{{ $input }} font-mono" placeholder="SN-0001&#10;SN-0002">{{ old('numeros_serie') }}</textarea>@error('numeros_serie')<span class="{{ $error }}">{{ $message }}</span>@enderror</label>
+                <label class="block text-sm font-semibold text-slate-700 sm:col-span-2">Numéros de série <span class="font-normal text-slate-500">(un par ligne, autant que la quantité, ou vide)</span><textarea name="numeros_serie" rows="4" class="{{ $input }} font-mono" placeholder="SN-0001&#10;SN-0002">{{ old('numeros_serie') }}</textarea>@error('numeros_serie')<span class="{{ $error }}">{{ $message }}</span>@enderror</label>
             </fieldset>
 
             <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
                 <a href="{{ route('receptions.index') }}" class="rounded-xl border border-slate-200 px-4 py-2.5 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50">Annuler</a>
-                <button class="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-900/20 transition hover:from-emerald-700 hover:to-teal-700">Enregistrer la réception</button>
+                <button class="rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-900/20 transition hover:bg-brand-800">Enregistrer la réception</button>
             </div>
         </form>
     @endif

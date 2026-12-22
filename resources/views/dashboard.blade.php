@@ -3,255 +3,329 @@
 @section('title', 'Vue d’ensemble')
 @section('page-heading', 'Vue d’ensemble')
 
+@use('App\Support\StatusStyle')
+
+@php
+    $today = now();
+
+    /** Mini-courbe SVG : 2px, remplissage à 10 %, points survolables. */
+    $sparkline = function (array $series, array $weeks, string $label): string {
+        $w = 120; $h = 40; $pad = 4;
+        $max = max(1, max($series));
+        $step = ($w - 2 * $pad) / max(1, count($series) - 1);
+        $points = [];
+        foreach ($series as $i => $value) {
+            $points[] = [round($pad + $i * $step, 1), round($h - $pad - ($value / $max) * ($h - 2 * $pad), 1)];
+        }
+        $line = implode(' ', array_map(fn ($p) => $p[0].','.$p[1], $points));
+        $area = 'M'.$points[0][0].','.($h - $pad).' L'.$line.' L'.end($points)[0].','.($h - $pad).' Z';
+        $hits = '';
+        foreach ($points as $i => $p) {
+            $hits .= '<circle cx="'.$p[0].'" cy="'.$p[1].'" r="8" fill="transparent"><title>Semaine du '.e($weeks[$i]).' : '.$series[$i].'</title></circle>';
+        }
+        $last = end($points);
+
+        return '<svg viewBox="0 0 '.$w.' '.$h.'" class="h-10 w-28 shrink-0 overflow-visible" role="img" aria-label="'.e($label).' par semaine : '.implode(', ', $series).'">'
+            .'<path d="'.$area.'" fill="#1f7674" fill-opacity=".10"/>'
+            .'<polyline points="'.$line.'" fill="none" stroke="#1f7674" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            .'<circle cx="'.$last[0].'" cy="'.$last[1].'" r="4" fill="#1f7674" stroke="#fff" stroke-width="2"/>'
+            .$hits.'</svg>';
+    };
+
+    $actions = array_values(array_filter([
+        $urgentRequests > 0 ? ['tone' => 'danger', 'icon' => 'alert', 'href' => route('interventions.index'), 'title' => $urgentRequests.' demande(s) urgente(s) — patient impacté', 'text' => 'À prendre en charge en priorité.', 'attrs' => ''] : null,
+        $overdueMaintenances > 0 ? ['tone' => 'danger', 'icon' => 'clock', 'href' => route('maintenances.index', ['retard' => 1]), 'title' => 'En retard : '.$overdueMaintenances.' maintenance(s) planifiée(s) non réalisée(s)', 'text' => 'Leur date prévue est dépassée.', 'attrs' => ''] : null,
+        $brokenCount > 0 ? ['tone' => 'danger', 'icon' => 'wrench', 'href' => route('equipements.index', ['etat' => 'en panne']), 'title' => $brokenCount.' appareil(s) en panne', 'text' => 'Hors service, à réparer ou à remplacer.', 'attrs' => ''] : null,
+        $newRequests > 0 ? ['tone' => 'warning', 'icon' => 'request', 'href' => route('interventions.index'), 'title' => $newRequests.' nouvelle(s) demande(s) d’intervention', 'text' => 'Pannes signalées par les services, à accepter ou rejeter.', 'attrs' => 'data-new-requests="'.$newRequests.'"'] : null,
+        $lowStockCount > 0 ? ['tone' => 'warning', 'icon' => 'equipment', 'href' => '#stock', 'title' => $lowStockCount.' article(s) sous le seuil d’alerte', 'text' => 'Réapprovisionnement à prévoir.', 'attrs' => ''] : null,
+    ]));
+@endphp
+
 @section('content')
     {{-- ============ En-tête ============ --}}
-    <header class="relative mb-8 flex flex-col justify-between gap-5 overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-800 via-blue-700 to-teal-600 p-5 text-white shadow-[0_25px_60px_-28px_rgba(49,46,129,0.55)] sm:flex-row sm:items-end sm:p-8">
-        <span class="pointer-events-none absolute -right-12 -top-24 size-72 rounded-full border-[30px] border-white/10" aria-hidden="true"></span>
-        <span class="pointer-events-none absolute -bottom-36 right-1/4 size-64 rounded-full bg-cyan-300/15 blur-3xl" aria-hidden="true"></span>
+    <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-cyan-100">Bonjour {{ auth()->user()->prenom }},</p>
-            <h2 class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Voici l’état de votre parc.</h2>
-            <p class="mt-2 text-sm text-blue-100">Les indicateurs clés de vos équipements et opérations.</p>
+            <p class="text-sm font-medium text-slate-600">Bonjour {{ auth()->user()->prenom }} · <span class="capitalize">{{ $today->locale('fr')->isoFormat('dddd D MMMM YYYY') }}</span></p>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Voici l’état de votre parc.</h1>
         </div>
-        <a href="{{ route('equipements.create') }}"
-           class="relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-800 shadow-lg shadow-indigo-950/20 transition duration-200 hover:-translate-y-0.5 hover:bg-cyan-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-700 motion-reduce:transition-none">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
-            Ajouter un équipement
-        </a>
-    </header>
+        <x-button href="{{ route('equipements.create') }}" icon="plus">Ajouter un équipement</x-button>
+    </div>
 
-    {{-- ============ Nouvelles demandes d'intervention (signalements QR) ============ --}}
-    @if ($newRequests > 0)
-        <a href="{{ route('interventions.index') }}" role="alert" data-new-requests="{{ $newRequests }}" class="mb-4 flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 transition hover:border-amber-300 hover:bg-amber-100/70 sm:px-5">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-lg text-amber-800" aria-hidden="true">✆</span>
-            <span class="min-w-0 flex-1">
-                <span class="block text-sm font-semibold">{{ $newRequests }} nouvelle(s) demande(s) d’intervention</span>
-                <span class="mt-0.5 block text-xs text-amber-800">Pannes signalées par les services. Cliquez pour les accepter ou les rejeter.</span>
-            </span>
-            <span class="shrink-0 text-sm font-semibold" aria-hidden="true">→</span>
-        </a>
-    @endif
-
-    {{-- ============ Alerte maintenances en retard ============ --}}
-    @if ($overdueMaintenances > 0)
-        <a href="{{ route('maintenances.index', ['retard' => 1]) }}" role="alert" class="mb-6 flex items-center gap-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 transition hover:border-rose-300 hover:bg-rose-100/70 sm:px-5">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700" aria-hidden="true">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            </span>
-            <span class="min-w-0 flex-1">
-                <span class="block text-sm font-semibold">En retard : {{ $overdueMaintenances }} maintenance(s) planifiée(s) non réalisée(s)</span>
-                <span class="mt-0.5 block text-xs text-rose-700">Leur date prévue est dépassée. Cliquez pour les traiter.</span>
-            </span>
-            <span class="shrink-0 text-sm font-semibold" aria-hidden="true">→</span>
-        </a>
-    @endif
-
-    {{-- ============ Indicateurs clés ============ --}}
-    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Indicateurs clés">
-        @foreach ([
-            ['Parc total', $equipmentCount, 'Appareils identifiés individuellement', 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7-4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12', 'bg-blue-50 text-blue-800 ring-blue-100', 'bg-blue-600'],
-            ['En stock', $availableStockCount, 'Unités réellement disponibles', 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3', 'bg-emerald-50 text-emerald-700 ring-emerald-100', 'bg-emerald-500'],
-            ['En circulation', $activeAffectations, 'Affectations en cours', 'M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4', 'bg-amber-50 text-amber-700 ring-amber-100', 'bg-amber-500'],
-            ['À suivre', $plannedMaintenances, 'Maintenances ouvertes', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z', 'bg-violet-50 text-violet-700 ring-violet-100', 'bg-violet-500'],
-            ['Stock bas', $lowStockCount, 'Sous le seuil d’alerte', 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01', 'bg-rose-50 text-rose-700 ring-rose-100', 'bg-rose-500'],
-        ] as [$label, $value, $description, $iconPath, $color, $accent])
-            <article class="group relative overflow-hidden rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_14px_40px_-32px_rgba(15,23,42,0.3)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_45px_-30px_rgba(15,23,42,0.26)] motion-reduce:transition-none">
-                <span class="absolute inset-x-5 top-0 h-1 rounded-b-full {{ $accent }}" aria-hidden="true"></span>
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <p class="text-sm font-medium text-slate-600">{{ $label }}</p>
-                        <p class="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-slate-950">{{ $value }}</p>
+    {{-- ============ Rangée 1 : disponibilité · interventions · à traiter ============ --}}
+    <div class="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {{-- Disponibilité (anneau) --}}
+        <x-card title="Disponibilité du parc" description="Appareils en service, hors pannes et maintenances.">
+            @php
+                $rate = $availabilityRate ?? 0;
+                $belowTarget = $availabilityRate !== null && $availabilityRate < 90;
+            @endphp
+            <div class="flex flex-col items-center gap-5 sm:flex-row sm:justify-center 2xl:flex-col">
+                <div class="relative size-40">
+                    <svg viewBox="0 0 36 36" class="size-40 -rotate-90" role="img" aria-label="Disponibilité : {{ $availabilityRate !== null ? number_format($availabilityRate, 1, ',', ' ').' %' : 'aucune donnée' }}">
+                        <circle cx="18" cy="18" r="15.915" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
+                        <circle cx="18" cy="18" r="15.915" fill="none" stroke="{{ $belowTarget ? '#dc2626' : '#1f7674' }}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="{{ $rate }} {{ 100 - $rate }}"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span @class(['text-3xl font-bold tabular-nums tracking-tight', 'text-red-700' => $belowTarget, 'text-slate-950' => ! $belowTarget])>{{ $availabilityRate !== null ? number_format($availabilityRate, 1, ',', ' ').' %' : '—' }}</span>
+                        <span class="text-xs text-slate-600">Objectif ≥ 90 %</span>
                     </div>
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset {{ $color }}" aria-hidden="true">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $iconPath }}"/></svg>
-                    </span>
                 </div>
-                <p class="mt-4 text-xs text-slate-500">{{ $description }}</p>
-            </article>
+                <dl class="grid w-full grid-cols-3 divide-x divide-line rounded-2xl border border-line text-center">
+                    @foreach ([['Opérationnels', $availabilityBreakdown['operational']], ['En maintenance', $availabilityBreakdown['maintenance']], ['En panne', $availabilityBreakdown['broken']]] as [$label, $value])
+                        <div class="px-2 py-3">
+                            <dd class="text-lg font-semibold tabular-nums text-slate-950">{{ $value }}</dd>
+                            <dt class="text-xs text-slate-600">{{ $label }}</dt>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
+            @if ($belowTarget)<p class="mt-3 flex items-center justify-center gap-1.5 text-xs font-medium text-red-700"><x-icon name="alert" class="size-3.5" /> Sous l’objectif de 90 %.</p>@endif
+        </x-card>
+
+        {{-- Mes interventions --}}
+        <x-card :title="$interventionsAreMine ? 'Mes interventions' : 'Prochaines maintenances'" :description="$interventionsAreMine ? 'Assignées à vous, par date prévue.' : 'Interventions planifiées ou en cours.'" :padded="false">
+            <x-slot:actions><x-badge tone="neutral" :dot="false">{{ $interventions->count() }}</x-badge></x-slot:actions>
+            <ul class="divide-y divide-line">
+                @forelse ($interventions as $maintenance)
+                    @php($state = $maintenance->statut === 'terminée' ? 'terminée' : ($maintenance->isOverdue() ? 'en retard' : $maintenance->statut))
+                    <li class="flex items-center gap-3 px-5 py-3 sm:px-6">
+                        @if ($state === 'terminée')
+                            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><x-icon name="check" class="size-3.5" label="Terminée" /></span>
+                        @elseif ($state === 'en retard')
+                            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><x-icon name="alert" class="size-3.5" label="En retard" /></span>
+                        @else
+                            <span class="size-6 shrink-0 rounded-full border-2 border-slate-300" role="img" aria-label="{{ ucfirst($state) }}"></span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            @if ($maintenance->equipment)
+                                <a href="{{ route('equipements.show', $maintenance->equipment) }}" @class(['block truncate text-sm font-medium hover:text-brand-800 hover:underline', 'text-slate-500 line-through' => $state === 'terminée', 'text-slate-900' => $state !== 'terminée'])>{{ $maintenance->equipment->designation }}</a>
+                            @else
+                                <span class="block truncate text-sm font-medium text-slate-700">Équipement supprimé</span>
+                            @endif
+                            <span class="block truncate text-xs text-slate-600">{{ $maintenance->type_maintenance }}@if ($maintenance->equipment) · <span class="font-mono">{{ $maintenance->equipment->code_unique }}</span>@endif</span>
+                        </div>
+                        <span @class(['shrink-0 text-xs tabular-nums', 'font-semibold text-red-700' => $state === 'en retard', 'text-slate-600' => $state !== 'en retard'])>{{ $maintenance->date_prevue?->format('d/m') ?? '—' }}</span>
+                    </li>
+                @empty
+                    <li class="px-5 py-10 text-center text-sm text-slate-600 sm:px-6">Aucune maintenance à venir.</li>
+                @endforelse
+            </ul>
+        </x-card>
+
+        {{-- À traiter (rappels) --}}
+        <x-card title="À traiter" :description="count($actions) ? count($actions).' point(s) demandent votre attention.' : null" :padded="false" class="lg:col-span-2 2xl:col-span-1">
+            @if (count($actions))
+                <ul class="divide-y divide-line">
+                    @foreach ($actions as $action)
+                        <li>
+                            <a href="{{ $action['href'] }}" {!! $action['attrs'] !!} @class(['flex min-h-16 items-center gap-3 px-5 py-3 transition-colors duration-150 sm:px-6', 'hover:bg-red-50/60' => $action['tone'] === 'danger', 'hover:bg-amber-50/60' => $action['tone'] === 'warning'])>
+                                <span @class(['flex size-9 shrink-0 items-center justify-center rounded-full', 'bg-red-50 text-red-700' => $action['tone'] === 'danger', 'bg-amber-50 text-amber-800' => $action['tone'] === 'warning'])><x-icon :name="$action['icon']" class="size-4" /></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-slate-900">{{ $action['title'] }}</span>
+                                    <span class="block text-xs text-slate-600">{{ $action['text'] }}</span>
+                                </span>
+                                <x-icon name="arrow-right" class="size-4 text-slate-500" />
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="flex items-center gap-3 px-5 py-6 text-sm text-emerald-900 sm:px-6"><x-icon name="check" class="text-emerald-700" /> Rien d’urgent : aucune panne, aucun retard, aucune demande en attente.</p>
+            @endif
+        </x-card>
+    </div>
+
+    {{-- ============ Rangée 2 : tendances (mini-courbes) ============ --}}
+    <section class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Tendances des 4 dernières semaines">
+        @foreach ($weeklyTrends as $trend)
+            <a href="{{ $trend['href'] }}" class="group rounded-card border border-line bg-surface p-5 shadow-card transition-colors hover:border-brand-200">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-sm font-medium text-slate-700">{{ $trend['label'] }}</p>
+                    <x-icon :name="$trend['icon']" class="size-4 text-slate-500 group-hover:text-brand-700" />
+                </div>
+                <div class="mt-2 flex items-end justify-between gap-3">
+                    <div>
+                        <p class="text-3xl font-semibold tabular-nums tracking-tight text-slate-950">{{ $trend['total'] }}</p>
+                        <p class="mt-1 text-xs tabular-nums text-slate-600">
+                            @if ($trend['delta'] === null)
+                                4 dernières semaines
+                            @else
+                                <span aria-hidden="true">{{ $trend['delta'] > 0 ? '↑' : ($trend['delta'] < 0 ? '↓' : '→') }}</span>
+                                {{ $trend['delta'] > 0 ? '+' : '' }}{{ $trend['delta'] }} % vs 4 sem. préc.
+                            @endif
+                        </p>
+                    </div>
+                    {!! $sparkline($trend['series'], $trend['weeks'], $trend['label']) !!}
+                </div>
+            </a>
         @endforeach
     </section>
 
-    <section class="mt-7 overflow-hidden rounded-3xl border border-rose-200/80 bg-white shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)]" aria-labelledby="stock-alerts-heading">
-        <div class="flex flex-col justify-between gap-3 border-b border-rose-100 bg-gradient-to-r from-rose-50/80 to-white p-5 sm:flex-row sm:items-center sm:px-6">
-            <div>
-                <h3 id="stock-alerts-heading" class="font-semibold text-slate-950">Alertes de stock</h3>
-                <p class="mt-1 text-sm text-slate-600">Appareils disponibles au seuil d’alerte ou en dessous.</p>
-            </div>
-            <a href="{{ route('equipements.index') }}" class="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-rose-800 transition hover:text-rose-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 sm:self-auto">
-                Voir le parc <span aria-hidden="true">→</span>
-            </a>
-        </div>
-        <div class="divide-y divide-slate-100">
-            @forelse ($lowStockItems as $item)
-                <article class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <div class="min-w-0">
-                        <p class="truncate font-semibold text-slate-900">{{ $item->designation }}</p>
-                        <p class="mt-1 text-xs text-slate-500">{{ $item->category_name ?: 'Sans catégorie' }}@if ($item->marque) · {{ $item->marque }}@endif @if ($item->modele) · {{ $item->modele }}@endif</p>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-3">
-                        <p class="text-sm tabular-nums text-slate-700"><span class="font-semibold text-rose-700">{{ $item->available_units }}</span> disponible(s) / {{ $item->total_units }} · seuil {{ $item->seuil_alerte }}</p>
-                        <span class="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-inset ring-rose-200">À réapprovisionner</span>
-                    </div>
-                </article>
-            @empty
-                <p class="px-5 py-5 text-sm text-emerald-800 sm:px-6">Aucun article n’est actuellement au seuil d’alerte.</p>
-            @endforelse
-        </div>
-    </section>
+    {{-- ============ Rangée 3 : état du parc · planning · répartition ============ --}}
+    <div class="mt-4 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {{-- État du parc (barres) --}}
+        <x-card title="État du parc" description="Nombre d’appareils par état.">
+            <x-slot:actions><x-button variant="ghost" size="sm" href="{{ route('equipements.index') }}">Voir tout <x-icon name="arrow-right" class="size-4" /></x-button></x-slot:actions>
+            @php($fleetTotal = max(1, $equipmentByStatus->sum()))
+            <ul class="space-y-4">
+                @foreach (['en stock', 'distribué', 'en maintenance', 'en panne', 'retiré'] as $etat)
+                    @php($count = (int) $equipmentByStatus->get($etat, 0))
+                    <li>
+                        <a href="{{ route('equipements.index', ['etat' => $etat]) }}" class="block rounded-control hover:bg-slate-50">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="flex items-center gap-2 font-medium text-slate-800"><span class="size-2 rounded-full {{ StatusStyle::dotClasses(StatusStyle::tone($etat)) }}" aria-hidden="true"></span>{{ ucfirst($etat) }}</span>
+                                <span class="tabular-nums text-slate-700">{{ $count }} <span class="text-xs text-slate-500">· {{ round($count / $fleetTotal * 100) }} %</span></span>
+                            </div>
+                            <div class="mt-1.5 h-2 rounded-full bg-slate-100" aria-hidden="true">
+                                <div class="h-2 rounded-full {{ StatusStyle::dotClasses(StatusStyle::tone($etat)) }}" style="width: {{ $count > 0 ? max(2, round($count / $fleetTotal * 100)) : 0 }}%"></div>
+                            </div>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </x-card>
 
-    {{-- ============ Équipements récents + Maintenances ============ --}}
-    <section class="mt-7 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        {{-- Équipements récents --}}
-        <article class="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)] sm:p-6">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <h3 class="font-semibold tracking-tight text-slate-950">Équipements récents</h3>
-                    <p class="mt-1 text-sm text-slate-600">Les dernières entrées dans votre parc.</p>
-                </div>
-                <a href="{{ route('equipements.index') }}"
-                   class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-teal-800 transition-colors duration-200 hover:text-teal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 motion-reduce:transition-none">
-                    Tout voir
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-                </a>
-            </div>
-
-            <div class="table-scroll mt-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600" role="region" aria-label="Équipements récents, défilement horizontal possible" tabindex="0">
-                <table class="w-full min-w-[560px] text-left text-sm">
-                    <thead class="bg-slate-50/80 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                        <tr>
-                            <th scope="col" class="rounded-l-lg px-3 py-3 font-semibold">Équipement</th>
-                            <th scope="col" class="px-3 py-3 font-semibold">Code</th>
-                            <th scope="col" class="rounded-r-lg px-3 py-3 font-semibold">Statut</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse ($recentEquipment as $equipment)
-                            <tr class="transition-colors duration-150 hover:bg-slate-50/70 motion-reduce:transition-none">
-                                <td class="px-3 py-3.5">
-                                    <span class="block font-semibold text-slate-900">{{ $equipment->designation }}</span>
-                                    <span class="text-xs text-slate-500">{{ $equipment->category?->nom_categorie ?: 'Sans catégorie' }}</span>
-                                </td>
-                                <td class="px-3 py-3.5 font-mono text-xs text-slate-600">{{ $equipment->code_unique }}</td>
-                                <td class="px-3 py-3.5">
-                                    <span @class([
-                                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
-                                        'bg-emerald-50 text-emerald-800' => $equipment->etat === 'en stock',
-                                        'bg-amber-50 text-amber-800' => $equipment->etat === 'distribué',
-                                        'bg-violet-50 text-violet-800' => $equipment->etat === 'en maintenance',
-                                        'bg-rose-50 text-rose-800' => $equipment->etat === 'en panne',
-                                        'bg-slate-100 text-slate-700' => $equipment->etat === 'retiré',
-                                    ])>
-                                        <span @class([
-                                            'size-1.5 rounded-full',
-                                            'bg-emerald-500' => $equipment->etat === 'en stock',
-                                            'bg-amber-500' => $equipment->etat === 'distribué',
-                                            'bg-violet-500' => $equipment->etat === 'en maintenance',
-                                            'bg-rose-500' => $equipment->etat === 'en panne',
-                                            'bg-slate-400' => $equipment->etat === 'retiré',
-                                        ]) aria-hidden="true"></span>
-                                        {{ ucfirst($equipment->etat) }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="3" class="px-3 py-12 text-center">
-                                    <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400" aria-hidden="true">
-                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"/></svg>
-                                    </span>
-                                    <p class="mt-3 text-sm text-slate-500">Aucun équipement pour le moment.</p>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </article>
-
-        {{-- Prochaines maintenances --}}
-        <article class="flex flex-col rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)] sm:p-6">
-            <div>
-                <h3 class="font-semibold text-slate-950">Prochaines maintenances</h3>
-                <p class="mt-1 text-sm text-slate-600">Interventions planifiées ou en cours.</p>
-            </div>
-
-            <ul class="mt-5 flex-1 space-y-3">
-                @forelse ($upcomingMaintenances as $maintenance)
-                    <li class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 transition-colors duration-200 hover:border-violet-200 hover:bg-violet-50/40 motion-reduce:transition-none">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-800" aria-hidden="true">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-semibold text-slate-900">{{ $maintenance->equipment?->designation ?? 'Équipement supprimé' }}</p>
-                            @if ($maintenance->equipment)<p class="mt-0.5 font-mono text-[11px] text-slate-500">{{ $maintenance->equipment->code_unique }}</p>@endif
-                            <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-600">
-                                <span>{{ $maintenance->type_maintenance }}</span>
-                                <span aria-hidden="true">·</span>
-                                <svg class="size-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                                <span>{{ $maintenance->date_prevue?->format('d/m/Y') ?? 'Date à définir' }}</span>
-                            </p>
+        {{-- Planning de la semaine --}}
+        <x-card title="Planning de la semaine" :description="'Du '.$weekPlanning[0]['date']->format('d/m').' au '.end($weekPlanning)['date']->format('d/m').'.'" :padded="false">
+            <x-slot:actions><x-button variant="ghost" size="sm" href="{{ route('maintenances.create') }}" icon="plus">Planifier</x-button></x-slot:actions>
+            <ol class="divide-y divide-line">
+                @foreach ($weekPlanning as $day)
+                    @php($isToday = $day['date']->isToday())
+                    <li @class(['flex gap-4 px-5 py-3 sm:px-6', 'bg-brand-50/60' => $isToday])>
+                        <div class="w-10 shrink-0 text-center">
+                            <p @class(['text-xs capitalize', 'font-semibold text-brand-800' => $isToday, 'text-slate-600' => ! $isToday])>{{ rtrim($day['date']->locale('fr')->isoFormat('ddd'), '.') }}</p>
+                            <p @class(['text-lg font-semibold tabular-nums', 'text-brand-800' => $isToday, 'text-slate-900' => ! $isToday])>{{ $day['date']->format('d') }}</p>
                         </div>
-                        @if ($maintenance->isOverdue())
-                            <span class="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">En retard</span>
-                        @else
-                            <span class="shrink-0 rounded-full border border-violet-200 bg-white px-2.5 py-1 text-xs font-semibold text-violet-800">{{ ucfirst($maintenance->statut) }}</span>
-                        @endif
+                        <div class="min-w-0 flex-1 space-y-2">
+                            @forelse ($day['items'] as $maintenance)
+                                @php($state = $maintenance->isOverdue() ? 'en retard' : $maintenance->statut)
+                                <a href="{{ route('maintenances.edit', $maintenance) }}" class="block rounded-control px-3 py-2 text-xs ring-1 ring-inset {{ StatusStyle::badgeClasses(StatusStyle::tone($state)) }}">
+                                    <span class="block truncate text-sm font-semibold">{{ $maintenance->equipment?->designation ?? 'Équipement supprimé' }}</span>
+                                    <span class="block truncate">{{ $maintenance->type_maintenance }} · {{ ucfirst($state) }}</span>
+                                </a>
+                            @empty
+                                <p class="py-2 text-xs text-slate-500">Aucune intervention.</p>
+                            @endforelse
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+        </x-card>
+
+        {{-- Répartition par catégorie (donut) --}}
+        <x-card title="Répartition par catégorie" description="Parc en service (hors retirés)." class="lg:col-span-2 2xl:col-span-1">
+            @if (count($categoryBreakdown))
+                @php($offset = 0)
+                @php($gap = count($categoryBreakdown) > 1 ? 0.8 : 0)
+                <div class="flex flex-col items-center gap-6 sm:flex-row 2xl:flex-col">
+                    <div class="relative size-44 shrink-0">
+                        <svg viewBox="0 0 36 36" class="size-44 -rotate-90" role="img" aria-label="Répartition du parc par catégorie : {{ collect($categoryBreakdown)->map(fn ($s) => $s['label'].' '.$s['percent'].' %')->implode(', ') }}">
+                            @foreach ($categoryBreakdown as $segment)
+                                @php($length = max(0, $segment['percent'] - $gap))
+                                <circle cx="18" cy="18" r="15.915" fill="none" stroke="{{ $segment['color'] }}" stroke-width="5" stroke-dasharray="{{ $length }} {{ 100 - $length }}" stroke-dashoffset="{{ -$offset }}"><title>{{ $segment['label'] }} : {{ $segment['total'] }} ({{ number_format($segment['percent'], 1, ',', ' ') }} %)</title></circle>
+                                @php($offset += $segment['percent'])
+                            @endforeach
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-3xl font-bold tabular-nums text-slate-950">{{ collect($categoryBreakdown)->sum('total') }}</span>
+                            <span class="text-xs text-slate-600">appareils</span>
+                        </div>
+                    </div>
+                    <table class="w-full text-sm">
+                        <caption class="sr-only">Répartition du parc par catégorie</caption>
+                        <tbody>
+                            @foreach ($categoryBreakdown as $segment)
+                                <tr>
+                                    <th scope="row" class="py-1.5 text-left font-medium text-slate-800"><span class="mr-2 inline-block size-2.5 rounded-sm align-middle" style="background-color: {{ $segment['color'] }}" aria-hidden="true"></span>{{ $segment['label'] }}</th>
+                                    <td class="py-1.5 text-right tabular-nums text-slate-600">{{ $segment['total'] }}</td>
+                                    <td class="w-16 py-1.5 text-right font-semibold tabular-nums text-slate-900">{{ number_format($segment['percent'], 0, ',', ' ') }} %</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="py-8 text-center text-sm text-slate-600">Aucun appareil en service pour le moment.</p>
+            @endif
+        </x-card>
+    </div>
+
+    {{-- ============ Rangée 4 : demandes · stock · équipements récents ============ --}}
+    <div class="mt-4 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <x-card title="Demandes récentes" description="Signalements reçus par QR code." :padded="false">
+            <x-slot:actions><x-button variant="ghost" size="sm" href="{{ route('interventions.index') }}">Voir tout <x-icon name="arrow-right" class="size-4" /></x-button></x-slot:actions>
+            <ul class="divide-y divide-line">
+                @forelse ($recentRequests as $demande)
+                    <li class="flex items-start gap-3 px-5 py-3 sm:px-6">
+                        <span @class(['flex size-9 shrink-0 items-center justify-center rounded-full', 'bg-red-600 text-white' => $demande->urgence === 'urgente', 'bg-brand-600 text-white' => $demande->urgence !== 'urgente'])><x-icon name="request" class="size-4" /></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold text-slate-900">{{ $demande->equipment?->designation ?? 'Équipement supprimé' }}</p>
+                            <p class="truncate text-xs text-slate-600">{{ $demande->service?->nom_service ?? 'Service non précisé' }} · {{ $demande->created_at->locale('fr')->diffForHumans() }}</p>
+                        </div>
+                        <x-badge :status="$demande->statut" />
                     </li>
                 @empty
-                    <li class="flex flex-col items-center rounded-xl bg-slate-50 px-4 py-10 text-center">
-                        <span class="flex size-11 items-center justify-center rounded-xl bg-white text-slate-400 ring-1 ring-slate-200" aria-hidden="true">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                        </span>
-                        <p class="mt-3 text-sm text-slate-500">Aucune maintenance à venir.</p>
-                    </li>
+                    <li class="px-5 py-10 text-center text-sm text-slate-600 sm:px-6">Aucune demande reçue.</li>
                 @endforelse
             </ul>
+        </x-card>
 
-            <a href="{{ route('maintenances.index') }}"
-               class="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-teal-800 transition-colors duration-200 hover:text-teal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 motion-reduce:transition-none">
-                Consulter les maintenances
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-            </a>
-        </article>
-    </section>
+        <x-card title="Alertes de stock" description="Disponibles au seuil d’alerte ou en dessous." :padded="false" id="stock">
+            <div class="divide-y divide-line">
+                @forelse ($lowStockItems as $item)
+                    <article class="flex items-center justify-between gap-3 px-5 py-3 sm:px-6">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold text-slate-900">{{ $item->designation }}</p>
+                            <p class="truncate text-xs text-slate-600">{{ $item->category_name ?: 'Sans catégorie' }}@if ($item->marque) · {{ $item->marque }}@endif</p>
+                        </div>
+                        <p class="shrink-0 text-right text-xs tabular-nums text-slate-700"><span class="text-base font-semibold text-red-700">{{ $item->available_units }}</span> / {{ $item->total_units }}<span class="block text-slate-500">seuil {{ $item->seuil_alerte }}</span></p>
+                    </article>
+                @empty
+                    <p class="flex items-center gap-3 px-5 py-6 text-sm text-emerald-900 sm:px-6"><x-icon name="check" class="text-emerald-700" /> Aucun article au seuil d’alerte.</p>
+                @endforelse
+            </div>
+        </x-card>
+
+        <x-card title="Équipements récents" description="Dernières entrées dans le parc." :padded="false" class="lg:col-span-2 2xl:col-span-1">
+            <x-slot:actions><x-button variant="ghost" size="sm" href="{{ route('equipements.index') }}">Voir tout <x-icon name="arrow-right" class="size-4" /></x-button></x-slot:actions>
+            <ul class="divide-y divide-line">
+                @forelse ($recentEquipment as $equipment)
+                    <li class="flex items-center gap-3 px-5 py-3 sm:px-6">
+                        <div class="min-w-0 flex-1">
+                            <a href="{{ route('equipements.show', $equipment) }}" class="block truncate text-sm font-semibold text-slate-900 hover:text-brand-800 hover:underline">{{ $equipment->designation }}</a>
+                            <p class="truncate font-mono text-xs text-slate-600">{{ $equipment->code_unique }}</p>
+                        </div>
+                        <x-badge :status="$equipment->etat" />
+                    </li>
+                @empty
+                    <li class="px-5 py-10 text-center text-sm text-slate-600 sm:px-6">Aucun équipement pour le moment.</li>
+                @endforelse
+            </ul>
+        </x-card>
+    </div>
 
     {{-- ============ Activité (administrateurs) ============ --}}
     @can('manage-users')
-        <section class="mt-7 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)] sm:p-6">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h3 class="font-semibold text-slate-950">Activité des 7 derniers jours</h3>
-                    <p class="mt-1 text-sm text-slate-600">Nombre d’actions enregistrées par jour.</p>
-                </div>
-                <a href="{{ route('logs.index') }}"
-                   class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-teal-800 transition-colors duration-200 hover:text-teal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 motion-reduce:transition-none">
-                    Gérer l’historique
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-                </a>
-            </div>
-
-            <div class="relative mt-5 h-40 sm:h-48">
-                {{-- Lignes de repère --}}
+        <x-card title="Activité des 7 derniers jours" description="Nombre d’actions enregistrées par jour." class="mt-4">
+            <x-slot:actions><x-button variant="ghost" size="sm" href="{{ route('logs.index') }}">Historique <x-icon name="arrow-right" class="size-4" /></x-button></x-slot:actions>
+            <div class="relative h-40 sm:h-48">
                 <div class="pointer-events-none absolute inset-x-0 top-6 bottom-7 flex flex-col justify-between" aria-hidden="true">
                     <span class="border-t border-dashed border-slate-200"></span>
                     <span class="border-t border-dashed border-slate-200"></span>
-                    <span class="border-t border-slate-200"></span>
+                    <span class="border-t border-slate-300"></span>
                 </div>
-
                 <ul class="relative grid h-full grid-cols-7 items-end gap-2 sm:gap-4" aria-label="Nombre d’actions enregistrées chaque jour au cours des sept derniers jours">
                     @foreach ($activityChart as $day)
-                        <li class="group flex h-full min-w-0 flex-col items-center justify-end gap-2" aria-label="{{ $day['label'] }} : {{ $day['count'] }} action(s)">
+                        <li class="flex h-full min-w-0 flex-col items-center justify-end gap-2" aria-label="{{ $day['label'] }} : {{ $day['count'] }} action(s)">
                             <span class="text-xs font-semibold tabular-nums text-slate-700">{{ $day['count'] }}</span>
                             <div class="flex h-full w-full items-end">
-                                <div class="w-full rounded-t-lg bg-gradient-to-t from-teal-800 to-teal-500 transition-opacity duration-200 group-hover:opacity-80 motion-reduce:transition-none"
-                                     style="height: {{ $day['height'] }}%; min-height: 4px"
-                                     title="{{ $day['count'] }} action(s) le {{ $day['label'] }}"></div>
+                                <div class="w-full rounded-t bg-brand-600" style="height: {{ $day['height'] }}%; min-height: 4px" title="{{ $day['count'] }} action(s) le {{ $day['label'] }}"></div>
                             </div>
                             <span class="text-xs text-slate-600">{{ $day['label'] }}</span>
                         </li>
                     @endforeach
                 </ul>
             </div>
-        </section>
+        </x-card>
     @endcan
 @endsection

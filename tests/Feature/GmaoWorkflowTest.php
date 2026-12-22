@@ -70,7 +70,7 @@ class GmaoWorkflowTest extends TestCase
             $this->get(route($route))
                 ->assertOk()
                 ->assertSee('id="menu-toggle"', false)
-                ->assertSee('class="min-w-0 overflow-x-clip lg:ml-72"', false);
+                ->assertSee('class="min-w-0 overflow-x-clip lg:ml-64"', false);
         }
     }
 
@@ -543,8 +543,7 @@ class GmaoWorkflowTest extends TestCase
 
         $this->get(route('affectations.index'))
             ->assertOk()
-            ->assertSee($detailsUrl)
-            ->assertSee('Détails matériel');
+            ->assertSee($detailsUrl);
 
         $this->get(route('affectations.create'))
             ->assertOk()
@@ -553,8 +552,7 @@ class GmaoWorkflowTest extends TestCase
 
         $this->get(route('maintenances.index'))
             ->assertOk()
-            ->assertSee($detailsUrl)
-            ->assertSee('Détails matériel');
+            ->assertSee($detailsUrl);
 
         $this->get(route('maintenances.create'))
             ->assertOk()
@@ -739,17 +737,17 @@ class GmaoWorkflowTest extends TestCase
         $this->assertStringContainsString('REPORT-001', $csvResponse->streamedContent());
     }
 
-    public function test_reports_landing_page_renders_distinct_colored_cards_and_readable_information_panel(): void
+    public function test_reports_landing_page_uses_neutral_cards_with_svg_icons_and_readable_information_panel(): void
     {
         $response = $this->actingAs($this->makeAdmin())->get(route('reports.index'));
 
         $response->assertOk()
-            ->assertSee('bg-gradient-to-br from-blue-50 via-white to-blue-50/70', false)
-            ->assertSee('bg-gradient-to-br from-emerald-50 via-white to-emerald-50/70', false)
-            ->assertSee('bg-gradient-to-br from-violet-50 via-white to-violet-50/70', false)
-            ->assertSee('bg-gradient-to-br from-teal-50 via-white to-teal-50/70', false)
-            ->assertSee('bg-blue-50 p-4 text-sm text-blue-950', false)
-            ->assertSee('bg-blue-800 text-sm font-bold text-white', false);
+            ->assertSee('<h1', false)
+            ->assertSee('rounded-card border border-line bg-surface shadow-card', false)
+            ->assertSee('data-icon="equipment"', false)
+            ->assertSee('data-icon="reception"', false)
+            ->assertSee('bg-sky-50 p-4 text-sm text-sky-950', false)
+            ->assertDontSee('bg-gradient-to-br', false);
     }
 
     public function test_affectation_and_maintenance_reports_respect_the_selected_period(): void

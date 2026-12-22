@@ -7,19 +7,19 @@
     <header class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <a href="{{ route('equipements.index') }}" class="text-sm font-semibold text-blue-700 transition hover:text-indigo-800">← Retour aux équipements</a>
-            <p class="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Fiche matériel</p>
-            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $equipment->designation }}</h2>
+            <p class="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Fiche matériel</p>
+            <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $equipment->designation }}</h1>
             <p class="mt-2 font-mono text-sm text-slate-500">{{ $equipment->code_unique }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">{{ ucfirst($equipment->etat) }}</span>
+            <x-badge :status="$equipment->etat" />
             <a href="{{ route('equipements.label', $equipment) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">Étiquette QR</a>
-            <a href="{{ route('equipements.edit', $equipment) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-800 hover:to-blue-700">Modifier la fiche</a>
+            <a href="{{ route('equipements.edit', $equipment) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800">Modifier la fiche</a>
         </div>
     </header>
 
     @php($formatHours = fn (?float $value): string => $value === null ? '—' : number_format($value, 1, ',', ' ').' h')
-    <section class="mb-6 rounded-3xl border border-slate-200/70 border-t-4 border-t-amber-500 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)] sm:p-7" aria-labelledby="reliability-title">
+    <section class="mb-6 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)] sm:p-7" aria-labelledby="reliability-title">
         <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-end">
             <h3 id="reliability-title" class="font-semibold text-slate-950">Fiabilité</h3>
             <p class="text-xs text-slate-500">Calculée sur {{ $reliability['interventions'] }} intervention(s) terminée(s) depuis la mise en service · pannes = correctives et réparations</p>

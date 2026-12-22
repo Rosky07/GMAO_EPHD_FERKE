@@ -4,9 +4,9 @@
 @section('page-heading', 'Historique')
 
 @section('content')
-    <div class="mb-7"><p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Traçabilité</p><h2 class="mt-2 text-2xl font-semibold tracking-tight text-slate-950">Historique des actions</h2><p class="mt-2 text-sm text-slate-500">Journal des connexions et des actions réalisées par les utilisateurs.</p></div>
-    <section class="overflow-hidden rounded-3xl border border-slate-200/70 border-t-4 border-t-amber-400 bg-white shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)]">
-        <div class="border-b border-slate-100 bg-gradient-to-r from-white to-amber-50/70 p-5 sm:px-6"><h3 class="font-semibold text-slate-900">Journal d’activité</h3><p class="mt-1 text-xs text-slate-500">{{ $logs->total() }} connexion(s) enregistrée(s)</p></div>
+    <div class="mb-7"><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Traçabilité</p><h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-950">Historique des actions</h1><p class="mt-2 text-sm text-slate-500">Journal des connexions et des actions réalisées par les utilisateurs.</p></div>
+    <section class="overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-[0_18px_55px_-35px_rgba(15,23,42,0.22)]">
+        <div class="border-b border-slate-100 p-5 sm:px-6"><h3 class="font-semibold text-slate-900">Journal d’activité</h3><p class="mt-1 text-xs text-slate-500">{{ $logs->total() }} connexion(s) enregistrée(s)</p></div>
         <div class="table-scroll" role="region" aria-label="Journal d’activité, défilement horizontal possible" tabindex="0">
             <table class="w-full min-w-[640px] text-left text-sm">
                 <thead class="bg-slate-50/80 text-[10px] uppercase tracking-[0.16em] text-slate-500"><tr><th class="px-5 py-3.5 font-semibold">Date & heure</th><th class="px-4 py-3.5 font-semibold">Utilisateur connecté</th><th class="px-5 py-3.5 text-right font-semibold">Voir</th></tr></thead>
@@ -27,18 +27,18 @@
                                         <div class="mb-2 rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-600 last:mb-0">
                                             <div class="flex items-center justify-between gap-3">
                                                 <span class="font-medium text-slate-700">{{ $detail->action }}</span>
-                                                <span class="text-[11px] uppercase tracking-wide text-slate-400">{{ $detail->type_action ?? 'INFO' }}</span>
+                                                <span class="text-[11px] uppercase tracking-wide text-slate-500">{{ $detail->type_action ?? 'INFO' }}</span>
                                             </div>
-                                            <p class="mt-1 text-xs text-slate-400">{{ $detail->date_action?->format('d/m/Y H:i') }}</p>
+                                            <p class="mt-1 text-xs text-slate-500">{{ $detail->date_action?->format('d/m/Y H:i') }}</p>
                                         </div>
                                     @empty
-                                        <p class="text-sm text-slate-400">Aucune action détaillée pour cette connexion.</p>
+                                        <p class="text-sm text-slate-500">Aucune action détaillée pour cette connexion.</p>
                                     @endforelse
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="px-5 py-14 text-center text-sm text-slate-400">Aucune connexion enregistrée.</td></tr>
+                        <tr><td colspan="3" class="px-5 py-14 text-center text-sm text-slate-500">Aucune connexion enregistrée.</td></tr>
                     @endforelse
                 </tbody>
             </table>

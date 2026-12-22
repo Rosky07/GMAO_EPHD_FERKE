@@ -21,7 +21,7 @@
     <header class="no-print mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <a href="{{ $single ? route('equipements.show', $single) : route('equipements.index') }}" class="text-sm font-semibold text-blue-700 hover:text-indigo-800">← Retour</a>
-            <h2 class="mt-3 text-2xl font-semibold tracking-tight text-slate-950">Étiquettes QR</h2>
+            <h1 class="mt-3 text-2xl font-semibold tracking-tight text-slate-950">Étiquettes QR</h1>
             <p class="mt-2 text-sm text-slate-500">Collez l’étiquette sur l’appareil : le personnel la scanne pour signaler une panne, sans compte.</p>
         </div>
         <div class="flex flex-wrap items-end gap-2">
@@ -37,7 +37,7 @@
                     </label>
                 </form>
             @endunless
-            <button type="button" onclick="window.print()" class="rounded-xl bg-gradient-to-r from-indigo-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-indigo-800 hover:to-blue-700">Imprimer ({{ count($labels) }})</button>
+            <button type="button" onclick="window.print()" class="rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-800">Imprimer ({{ count($labels) }})</button>
         </div>
     </header>
 
@@ -57,7 +57,7 @@
                 <p class="mt-2 rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white">Scannez pour signaler une panne</p>
             </article>
         @empty
-            <p class="col-span-full rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center text-sm text-slate-400">Aucun équipement en service.</p>
+            <p class="col-span-full rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center text-sm text-slate-500">Aucun équipement en service.</p>
         @endforelse
     </section>
 @endsection

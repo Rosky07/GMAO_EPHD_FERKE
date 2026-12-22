@@ -23,8 +23,8 @@
     <header class="no-print mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <a href="{{ route('reports.index') }}" class="text-sm font-semibold text-blue-700 transition hover:text-indigo-800">← Tous les rapports</a>
-            <p class="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Rapport GMAO</p>
-            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $definition['title'] }}</h2>
+            <p class="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Rapport GMAO</p>
+            <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $definition['title'] }}</h1>
             <p class="mt-2 text-sm text-slate-600">{{ $definition['description'] }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -45,10 +45,10 @@
     @if (in_array($report, ['affectations', 'maintenances', 'fiabilite', 'receptions'], true))
         <form method="GET" action="{{ route('reports.show', $report) }}" class="no-print mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
             <label class="flex-1 text-xs font-semibold text-slate-600">Du
-                <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/10">
+                <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15">
             </label>
             <label class="flex-1 text-xs font-semibold text-slate-600">Au
-                <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" min="{{ $filters['from'] ?? '' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/10">
+                <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" min="{{ $filters['from'] ?? '' }}" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15">
             </label>
             <button class="inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-100">Appliquer</button>
             @if ($filters)
